@@ -1,6 +1,8 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { graphNodes, graphEdges, normalPath, disruptedPath } from "@/data/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { getNodes, getEdges } from "@/api/client";
+import { GraphNode, GraphEdge } from "@/data/mockData";
 import { Network } from "lucide-react";
 
 interface SupplyGraphProps {
@@ -12,11 +14,24 @@ const nodeColors: Record<string, string> = {
   port: "hsl(var(--primary))",
   warehouse: "hsl(var(--primary))",
   manufacturer: "hsl(var(--primary))",
+  active: "hsl(var(--primary))", // Fallback
 };
 
 const SupplyGraph = ({ isDisrupted }: SupplyGraphProps) => {
   const [hoveredEdge, setHoveredEdge] = useState<string | null>(null);
-  const activePath = isDisrupted ? disruptedPath : normalPath;
+
+  const { data: nodes = [] } = useQuery({
+    queryKey: ['nodes'],
+    queryFn: getNodes
+  });
+
+  const { data: edgesData } = useQuery({
+    queryKey: ['edges', isDisrupted], // Refetch active path when disruption changes
+    queryFn: getEdges
+  });
+
+  const activePath = edgesData?.path || [];
+  const edges = edgesData?.edges || [];
 
   const isNodeOnPath = (id: string) => activePath.includes(id);
   const isDisruptedNode = (id: string) => isDisrupted && id === "port1";
@@ -29,7 +44,7 @@ const SupplyGraph = ({ isDisrupted }: SupplyGraphProps) => {
   };
 
   const getNodePos = (id: string) => {
-    const n = graphNodes.find((n) => n.id === id);
+    const n = nodes.find((n) => n.id === id);
     return n ? { x: n.x, y: n.y } : { x: 0, y: 0 };
   };
 
@@ -43,7 +58,8 @@ const SupplyGraph = ({ isDisrupted }: SupplyGraphProps) => {
       <CardContent>
         <svg viewBox="0 0 750 270" className="w-full h-auto">
           {/* edges */}
-          {graphEdges.map((edge) => {
+          {/* edges */}
+          {edges.map((edge) => {
             const from = getNodePos(edge.from);
             const to = getNodePos(edge.to);
             const onPath = isEdgeOnPath(edge.from, edge.to);
@@ -60,7 +76,7 @@ const SupplyGraph = ({ isDisrupted }: SupplyGraphProps) => {
                   y2={to.y}
                   stroke={
                     isDisruptedEdge ? "hsl(var(--destructive))" :
-                    onPath ? "hsl(var(--success))" : "hsl(var(--border))"
+                      onPath ? "hsl(var(--success))" : "hsl(var(--border))"
                   }
                   strokeWidth={onPath ? 3 : 1.5}
                   strokeDasharray={isDisruptedEdge ? "6 4" : undefined}
@@ -91,14 +107,14 @@ const SupplyGraph = ({ isDisrupted }: SupplyGraphProps) => {
           })}
 
           {/* nodes */}
-          {graphNodes.map((node) => {
+          {nodes.map((node) => {
             const disrupted = isDisruptedNode(node.id);
             const onPath = isNodeOnPath(node.id);
             return (
               <g key={node.id}>
                 <circle
                   cx={node.x} cy={node.y} r={22}
-                  fill={disrupted ? "hsl(var(--destructive))" : onPath ? "hsl(var(--success))" : nodeColors[node.type]}
+                  fill={disrupted ? "hsl(var(--destructive))" : onPath ? "hsl(var(--success))" : nodeColors[node.type] || nodeColors.active}
                   className="transition-all duration-700"
                   opacity={disrupted ? 0.8 : 1}
                 />

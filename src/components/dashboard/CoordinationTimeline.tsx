@@ -1,5 +1,8 @@
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { timelineMessages } from "@/data/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { getTimeline } from "@/api/client";
+import { TimelineMessage } from "@/data/mockData";
 import { MessageSquare, AlertTriangle } from "lucide-react";
 
 interface CoordinationTimelineProps {
@@ -7,9 +10,10 @@ interface CoordinationTimelineProps {
 }
 
 const CoordinationTimeline = ({ isDisrupted }: CoordinationTimelineProps) => {
-  const messages = isDisrupted
-    ? timelineMessages
-    : timelineMessages.filter((m) => m.phase === "normal");
+  const { data: messages = [] } = useQuery({
+    queryKey: ['timeline', isDisrupted],
+    queryFn: getTimeline
+  });
 
   return (
     <Card className="h-full">
@@ -35,15 +39,13 @@ const CoordinationTimeline = ({ isDisrupted }: CoordinationTimelineProps) => {
                   </div>
                 )}
                 <div
-                  className={`relative transition-all duration-500 ${
-                    msg.phase === "disruption" ? "animate-fade-in" : ""
-                  }`}
+                  className={`relative transition-all duration-500 ${msg.phase === "disruption" ? "animate-fade-in" : ""
+                    }`}
                   style={{ animationDelay: msg.phase === "disruption" ? `${(i - 6) * 150}ms` : "0ms" }}
                 >
                   <div
-                    className={`absolute -left-[18px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-card ${
-                      msg.phase === "disruption" ? "bg-destructive" : "bg-secondary"
-                    }`}
+                    className={`absolute -left-[18px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-card ${msg.phase === "disruption" ? "bg-destructive" : "bg-secondary"
+                      }`}
                   />
                   <p className="text-xs">
                     <span className="font-semibold text-primary">{msg.from}</span>

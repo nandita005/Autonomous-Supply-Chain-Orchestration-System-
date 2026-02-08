@@ -1,5 +1,8 @@
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { normalExplanation, disruptedExplanation } from "@/data/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { getExplanation } from "@/api/client";
+import { normalExplanation } from "@/data/mockData";
 import { Lightbulb } from "lucide-react";
 
 interface TransparencyPanelProps {
@@ -7,7 +10,10 @@ interface TransparencyPanelProps {
 }
 
 const TransparencyPanel = ({ isDisrupted }: TransparencyPanelProps) => {
-  const data = isDisrupted ? disruptedExplanation : normalExplanation;
+  const { data = normalExplanation } = useQuery({
+    queryKey: ['explanation', isDisrupted],
+    queryFn: getExplanation
+  });
 
   return (
     <Card className="border-secondary/30 bg-accent/30 h-full">

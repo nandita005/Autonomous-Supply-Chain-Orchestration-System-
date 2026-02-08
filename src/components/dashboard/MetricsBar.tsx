@@ -1,5 +1,9 @@
+import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { normalMetrics, disruptedMetrics } from "@/data/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { getMetrics } from "@/api/client";
+// Keep default metrics for initial render or error state to avoid crashes
+import { normalMetrics } from "@/data/mockData";
 import { DollarSign, Clock, ShieldAlert, Users } from "lucide-react";
 
 interface MetricsBarProps {
@@ -7,7 +11,10 @@ interface MetricsBarProps {
 }
 
 const MetricsBar = ({ isDisrupted }: MetricsBarProps) => {
-  const m = isDisrupted ? disruptedMetrics : normalMetrics;
+  const { data: m = normalMetrics } = useQuery({
+    queryKey: ['metrics', isDisrupted],
+    queryFn: getMetrics
+  });
 
   const items = [
     { label: "Total Cost", value: m.cost, icon: <DollarSign size={18} /> },
